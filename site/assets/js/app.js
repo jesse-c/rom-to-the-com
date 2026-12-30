@@ -72,11 +72,7 @@ Hooks.Slider = {
         displayCom = comPercentage;
       }
 
-      this.pushEvent("slider-update", {
-        displayRom: displayRom,
-        displayCom: displayCom,
-        pos: parseInt(this.el.value),
-      });
+      this.pushEvent("slider-update", { pos: comPercentage });
 
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {

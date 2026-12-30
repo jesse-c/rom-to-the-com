@@ -49,11 +49,10 @@ defmodule RomToTheComWeb.Live.Index do
     {:ok, socket}
   end
 
-  def handle_event(
-        "slider-update",
-        %{"displayRom" => rom, "displayCom" => com, "pos" => pos},
-        socket
-      ) do
+  def handle_event("slider-update", %{"pos" => pos}, socket) when pos in 0..100//5 do
+    com = pos |> max(1) |> min(99)
+    rom = 100 - com
+
     {:ok, filtered_films} =
       filter_films(socket.assigns.all_films, rom, com, socket.assigns.search)
 
@@ -91,6 +90,8 @@ defmodule RomToTheComWeb.Live.Index do
     }
   end
 
+  def handle_event("slider-update", _, socket), do: {:noreply, socket}
+
   def handle_event("toggle_details", _params, socket) do
     socket =
       socket
@@ -103,7 +104,13 @@ defmodule RomToTheComWeb.Live.Index do
   def handle_event("feeling_lucky", _params, socket) do
     rom = generate_random_percentage()
     com = 100 - rom
-    pos = rom
+
+    pos =
+      case com do
+        1 -> 0
+        99 -> 100
+        n -> n
+      end
 
     {:ok, filtered_films} =
       filter_films(socket.assigns.all_films, rom, com, socket.assigns.search)

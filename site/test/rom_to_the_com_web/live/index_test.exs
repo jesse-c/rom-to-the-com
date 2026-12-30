@@ -32,4 +32,13 @@ defmodule RomToTheComWeb.Live.IndexTest do
       assert has_element?(view, "#search-input[value=Love]")
     end
   end
+
+  test "slider percentages follow the position and invalid positions are ignored", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+
+    for {pos, label} <- [{0, "99%/1%"}, {100, "1%/99%"}, {35, "65%/35%"}, {37, "65%/35%"}] do
+      render_hook(view, "slider-update", %{pos: pos, displayRom: 50, displayCom: 50})
+      assert has_element?(view, "#slider-value", label)
+    end
+  end
 end
