@@ -16,6 +16,7 @@ config :rom_to_the_com, RomToTheCom.Repo,
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
 config :rom_to_the_com, RomToTheComWeb.Endpoint,
+  url: [host: "www.example.com"],
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "ZzQ+8hoxlkEd2kwOHJDIr0IzYPEtRxrHk83xmdVoWQ0W8xfHrPme6/pd0pxqRnij",
   server: false

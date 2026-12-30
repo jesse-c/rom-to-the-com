@@ -12,10 +12,12 @@ defmodule RomToTheComWeb.Router do
   end
 
   def redirect_www(conn, _opts) do
-    if String.starts_with?(conn.host, "www.") do
+    host = RomToTheComWeb.Endpoint.host()
+
+    if host == "localhost" or conn.host == host do
       conn
     else
-      url = "https://www.#{conn.host}#{conn.request_path}"
+      url = "https://#{host}#{conn.request_path}"
       url = if conn.query_string != "", do: "#{url}?#{conn.query_string}", else: url
 
       conn
