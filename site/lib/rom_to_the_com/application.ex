@@ -22,8 +22,8 @@ defmodule RomToTheCom.Application do
       # Start a worker by calling: RomToTheCom.Worker.start_link(arg)
       # {RomToTheCom.Worker, arg},
       # Start to serve requests, typically the last entry
+      {Task.Supervisor, name: RomToTheCom.AnalyticsTasks, max_children: 2},
       RomToTheComWeb.Endpoint,
-      {Task.Supervisor, name: MyTaskSupervisor},
       {RomToTheCom.RateLimit, [clean_period: :timer.minutes(10)]}
     ]
 

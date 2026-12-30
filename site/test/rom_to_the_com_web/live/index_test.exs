@@ -41,4 +41,18 @@ defmodule RomToTheComWeb.Live.IndexTest do
       assert has_element?(view, "#slider-value", label)
     end
   end
+
+  test "slider movements share one pending write with the latest selection", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+    for pos <- [15, 25, 40], do: render_hook(view, "slider-update", %{pos: pos})
+    send(view.pid, {:record_event, :drag})
+    render(view)
+
+    for pid <- Task.Supervisor.children(RomToTheCom.AnalyticsTasks) do
+      ref = Process.monitor(pid)
+      assert_receive {:DOWN, ^ref, :process, ^pid, _}, 1000
+    end
+
+    assert [%{properties: %{"rom" => 60, "com" => 40}}] = RomToTheCom.Repo.all(RomToTheCom.Event)
+  end
 end

@@ -43,6 +43,7 @@ defmodule RomToTheComWeb.Live.Index do
           ),
         edit: nil,
         details_open: false,
+        pending_events: %{},
         client_ip: session["client_ip"]
       )
 
@@ -56,27 +57,7 @@ defmodule RomToTheComWeb.Live.Index do
     {:ok, filtered_films} =
       filter_films(socket.assigns.all_films, rom, com, socket.assigns.search)
 
-    Task.Supervisor.start_child(MyTaskSupervisor, fn ->
-      params = %{
-        type: :drag,
-        version: 1,
-        properties: %{
-          element: :slider_drag,
-          rom: rom,
-          com: com
-        }
-      }
-
-      %Event{}
-      |> Event.create_changeset(params)
-      |> case do
-        %Ecto.Changeset{valid?: true} = changeset ->
-          Repo.insert(changeset)
-
-        %Ecto.Changeset{valid?: false} = changeset ->
-          {:error, changeset}
-      end
-    end)
+    socket = queue_event(socket, :drag, :slider_drag, rom, com)
 
     {
       :noreply,
@@ -115,27 +96,7 @@ defmodule RomToTheComWeb.Live.Index do
     {:ok, filtered_films} =
       filter_films(socket.assigns.all_films, rom, com, socket.assigns.search)
 
-    Task.Supervisor.start_child(MyTaskSupervisor, fn ->
-      params = %{
-        type: :click,
-        version: 1,
-        properties: %{
-          element: :im_feeling_lucky_button,
-          rom: rom,
-          com: com
-        }
-      }
-
-      %Event{}
-      |> Event.create_changeset(params)
-      |> case do
-        %Ecto.Changeset{valid?: true} = changeset ->
-          Repo.insert(changeset)
-
-        %Ecto.Changeset{valid?: false} = changeset ->
-          {:error, changeset}
-      end
-    end)
+    socket = queue_event(socket, :click, :im_feeling_lucky_button, rom, com)
 
     {
       :noreply,
@@ -376,6 +337,31 @@ defmodule RomToTheComWeb.Live.Index do
   end
 
   def handle_event("search", _, socket), do: {:noreply, socket}
+
+  defp queue_event(socket, type, element, rom, com) do
+    pending = socket.assigns.pending_events
+
+    unless Map.has_key?(pending, type),
+      do: Process.send_after(self(), {:record_event, type}, 1000)
+
+    properties = %{element: element, rom: rom, com: com}
+    assign(socket, :pending_events, Map.put(pending, type, properties))
+  end
+
+  def handle_info({:record_event, type}, socket) do
+    {properties, pending} = Map.pop(socket.assigns.pending_events, type)
+
+    if properties do
+      # Analytics are best effort. Drop a sample if both workers are busy.
+      Task.Supervisor.start_child(RomToTheCom.AnalyticsTasks, fn ->
+        %Event{}
+        |> Event.create_changeset(%{type: type, version: 1, properties: properties})
+        |> Repo.insert()
+      end)
+    end
+
+    {:noreply, assign(socket, :pending_events, pending)}
+  end
 
   defp open_edit(socket, film) do
     form =
