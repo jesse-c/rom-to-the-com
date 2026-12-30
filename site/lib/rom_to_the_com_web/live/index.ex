@@ -285,7 +285,7 @@ defmodule RomToTheComWeb.Live.Index do
       ) ->
         socket =
           socket
-          |> assign(socket, edit: %{film: film, form: to_form(changeset)})
+          |> assign(edit: %{film: film, form: to_form(changeset)})
           |> clear_flash()
           |> put_flash(:error, "Try again later!")
 
