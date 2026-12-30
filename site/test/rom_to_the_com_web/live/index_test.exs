@@ -13,4 +13,14 @@ defmodule RomToTheComWeb.Live.IndexTest do
     assert render_submit(view, "edit_save", %{}) =~ "Try again later!"
     assert has_element?(view, "#edit-form")
   end
+
+  test "stale edits leave the page usable", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+    render_click(view, "edit_open", %{"id" => "retired-film"})
+    render_click(view, "edit_reset")
+    render_change(view, "edit_validate", %{})
+    render_submit(view, "edit_save", %{})
+    refute has_element?(view, "#edit-form")
+    assert has_element?(view, "#rom-com-slider")
+  end
 end

@@ -232,31 +232,15 @@ defmodule RomToTheComWeb.Live.Index do
   end
 
   def handle_event("edit_open", params, socket) do
-    id = params["id"]
+    case Enum.find(socket.assigns.all_films, &(&1.id == params["id"])) do
+      nil -> {:noreply, assign(socket, edit: nil)}
+      film -> open_edit(socket, film)
+    end
+  end
 
-    if String.trim(id) == "", do: raise("received an empty film id")
-
-    film = Enum.find(socket.assigns.all_films, &(&1.id == id))
-
-    form =
-      to_form(
-        Ecto.Changeset.change(%Edit{
-          romance_percentage: film.rank.rom,
-          comedy_percentage: film.rank.com
-        })
-      )
-
-    {
-      :noreply,
-      socket
-      |> push_event("track-event", %{name: "Edit film"})
-      |> assign(
-        edit: %{
-          film: film,
-          form: form
-        }
-      )
-    }
+  def handle_event(event, _params, %{assigns: %{edit: nil}} = socket)
+      when event in ["edit_save", "edit_validate", "edit_reset"] do
+    {:noreply, socket}
   end
 
   def handle_event("edit_save", params, socket) do
@@ -381,6 +365,28 @@ defmodule RomToTheComWeb.Live.Index do
       filter_films(socket.assigns.all_films, socket.assigns.rom, socket.assigns.com, search)
 
     {:noreply, assign(socket, filtered_films: filtered_films, search: search)}
+  end
+
+  defp open_edit(socket, film) do
+    form =
+      to_form(
+        Ecto.Changeset.change(%Edit{
+          romance_percentage: film.rank.rom,
+          comedy_percentage: film.rank.com
+        })
+      )
+
+    {
+      :noreply,
+      socket
+      |> push_event("track-event", %{name: "Edit film"})
+      |> assign(
+        edit: %{
+          film: film,
+          form: form
+        }
+      )
+    }
   end
 
   defp load_csv do
