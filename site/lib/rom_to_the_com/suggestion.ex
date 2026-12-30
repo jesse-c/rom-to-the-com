@@ -16,10 +16,8 @@ defmodule RomToTheCom.Suggestion do
     suggestion
     |> cast(attrs, [:imdb_link, :romance_percentage, :comedy_percentage])
     |> validate_required([:imdb_link, :romance_percentage, :comedy_percentage])
-    |> validate_format(
-      :imdb_link,
-      ~r/^https?:\/\/(?:(?:www|m)\.)?imdb\.com\/title\/tt\d{7,8}\/?(?:\?.*)?$/
-    )
+    |> update_change(:imdb_link, &canonical_link/1)
+    |> validate_format(:imdb_link, ~r|\Ahttps://www\.imdb\.com/title/tt[0-9]{7,8}/\z|)
     |> validate_number(:romance_percentage,
       greater_than_or_equal_to: 1,
       less_than_or_equal_to: 99
@@ -27,6 +25,18 @@ defmodule RomToTheCom.Suggestion do
     |> validate_number(:comedy_percentage, greater_than_or_equal_to: 1, less_than_or_equal_to: 99)
     |> validate_rankings_sum()
   end
+
+  defp canonical_link(link) when is_binary(link) do
+    case Regex.run(
+           ~r"\Ahttps?://(?:(?:www|m)\.)?imdb\.com/title/(tt[0-9]{7,8})/?(?:\?.*)?\z",
+           link
+         ) do
+      [_, id] -> "https://www.imdb.com/title/#{id}/"
+      nil -> link
+    end
+  end
+
+  defp canonical_link(nil), do: nil
 
   defp validate_rankings_sum(changeset) do
     with {_source, romance_percentage} <- fetch_field(changeset, :romance_percentage),
