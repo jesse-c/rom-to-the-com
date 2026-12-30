@@ -360,12 +360,15 @@ defmodule RomToTheComWeb.Live.Index do
     }
   end
 
-  def handle_event("search", %{"search" => search}, socket) do
+  def handle_event("search", %{"search" => search}, socket)
+      when is_binary(search) and byte_size(search) <= 256 do
     {:ok, filtered_films} =
       filter_films(socket.assigns.all_films, socket.assigns.rom, socket.assigns.com, search)
 
     {:noreply, assign(socket, filtered_films: filtered_films, search: search)}
   end
+
+  def handle_event("search", _, socket), do: {:noreply, socket}
 
   defp open_edit(socket, film) do
     form =
@@ -434,12 +437,14 @@ defmodule RomToTheComWeb.Live.Index do
   end
 
   defp filter_films(films, _target_rom, _target_com, search) do
+    query = String.downcase(search)
+
     {
       :ok,
       Enum.filter(films, fn %{title: title} ->
         title
         |> String.downcase()
-        |> String.contains?(String.downcase(search))
+        |> String.contains?(query)
       end)
     }
   end

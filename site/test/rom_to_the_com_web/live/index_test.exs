@@ -23,4 +23,13 @@ defmodule RomToTheComWeb.Live.IndexTest do
     refute has_element?(view, "#edit-form")
     assert has_element?(view, "#rom-com-slider")
   end
+
+  test "search rejects invalid values and retains the last valid text", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+
+    for query <- ["Love", String.duplicate("a", 257), nil] do
+      render_hook(view, "search", %{"search" => query})
+      assert has_element?(view, "#search-input[value=Love]")
+    end
+  end
 end
