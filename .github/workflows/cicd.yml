@@ -22,10 +22,10 @@ jobs:
     name: Setup
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
           install-hex: true
           install-rebar: true
@@ -33,7 +33,7 @@ jobs:
           version-file: site/.tool-versions
 
       - name: Restore deps
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-elixir-deps-v2
         with:
@@ -48,7 +48,7 @@ jobs:
       # Save only: restoring here would overwrite the dependencies just fetched.
       - name: Cache deps
         id: cache-deps
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-elixir-deps-v2
         with:
@@ -61,10 +61,10 @@ jobs:
     needs: setup
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
           install-hex: true
           install-rebar: true
@@ -72,7 +72,7 @@ jobs:
           version-file: site/.tool-versions
 
       - name: Restore deps
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-elixir-deps-v2
         with:
@@ -90,7 +90,7 @@ jobs:
       # Share this commit's build without restoring stale files over it.
       - name: Cache compiled build
         id: cache-build
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-compiled-build
         with:
@@ -103,10 +103,10 @@ jobs:
     needs: [setup, build]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
           install-hex: true
           install-rebar: true
@@ -114,7 +114,7 @@ jobs:
           version-file: site/.tool-versions
 
       - name: Restore deps
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-elixir-deps-v2
         with:
@@ -127,7 +127,7 @@ jobs:
         run: mix deps.get
 
       - name: Restore compiled build
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-compiled-build
         with:
@@ -144,7 +144,7 @@ jobs:
         run: mix check_duplicates
 
       - name: Check spelling
-        uses: crate-ci/typos@master
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
         with:
           config: _typos.toml
 
@@ -168,10 +168,10 @@ jobs:
           - 5432:5432
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
           install-hex: true
           install-rebar: true
@@ -179,7 +179,7 @@ jobs:
           version-file: site/.tool-versions
 
       - name: Restore deps
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-elixir-deps-v2
         with:
@@ -192,7 +192,7 @@ jobs:
         run: mix deps.get
 
       - name: Restore compiled build
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-compiled-build
         with:
@@ -212,12 +212,12 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Notify Sentry of release
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
