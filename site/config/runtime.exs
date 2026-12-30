@@ -38,6 +38,8 @@ if config_env() == :test do
 end
 
 if config_env() == :prod do
+  config :rom_to_the_com, :railway_proxy, System.get_env("RAILWAY_ENVIRONMENT_ID") != nil
+
   config :sentry,
     dsn: env!("SENTRY_DSN", :string!),
     environment_name: :prod,

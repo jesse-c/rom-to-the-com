@@ -14,7 +14,7 @@ defmodule RomToTheComWeb.Live.Index do
   @default_com 50
   @default_pos 50
 
-  def mount(_params, session, socket) do
+  def mount(_params, _session, socket) do
     {:ok, all_films} = load_csv()
 
     rom = @default_rom
@@ -44,7 +44,7 @@ defmodule RomToTheComWeb.Live.Index do
         edit: nil,
         details_open: false,
         pending_events: %{},
-        client_ip: session["client_ip"]
+        client_ip: if(connected?(socket), do: client_ip(socket))
       )
 
     {:ok, socket}
@@ -319,6 +319,22 @@ defmodule RomToTheComWeb.Live.Index do
   end
 
   def handle_event("search", _, socket), do: {:noreply, socket}
+
+  defp client_ip(socket) do
+    peer = get_connect_info(socket, :peer_data).address
+
+    # Only Railway's public ingress supplies a trusted X-Real-IP.
+    address =
+      with true <- Application.get_env(:rom_to_the_com, :railway_proxy, false),
+           [ip] <- for({"x-real-ip", value} <- get_connect_info(socket, :x_headers), do: value),
+           {:ok, parsed} <- :inet.parse_strict_address(String.to_charlist(ip)) do
+        parsed
+      else
+        _ -> peer
+      end
+
+    address |> :inet.ntoa() |> to_string()
+  end
 
   defp queue_event(socket, type, element, rom, com) do
     pending = socket.assigns.pending_events

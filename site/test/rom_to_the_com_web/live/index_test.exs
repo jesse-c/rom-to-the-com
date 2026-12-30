@@ -8,7 +8,7 @@ defmodule RomToTheComWeb.Live.IndexTest do
     key = "edit_save:192.0.2.10"
     on_exit(fn -> RomToTheCom.RateLimit.set(key, :timer.minutes(10), 0) end)
     RomToTheCom.RateLimit.hit(key, :timer.minutes(10), 10, 10)
-    {:ok, view, _html} = live(%{conn | remote_ip: ip}, "/")
+    {:ok, view, _html} = live(Plug.Test.put_peer_data(conn, %{address: ip}), "/")
     view |> element("tbody tr:first-child button") |> render_click()
     assert render_submit(view, "edit_save", %{}) =~ "Try again later!"
     assert has_element?(view, "#edit-form")
@@ -79,5 +79,17 @@ defmodule RomToTheComWeb.Live.IndexTest do
 
     assert_receive :attempted, 1000
     assert RomToTheCom.Repo.aggregate(RomToTheCom.Suggestion, :count) == 1
+  end
+
+  test "Railway visitors behind the same proxy have independent submission limits", %{conn: conn} do
+    Application.put_env(:rom_to_the_com, :railway_proxy, true)
+    on_exit(fn -> Application.delete_env(:rom_to_the_com, :railway_proxy) end)
+    key = "suggestion_save:192.0.2.22"
+    RomToTheCom.RateLimit.set(key, :timer.minutes(10), 10)
+    on_exit(fn -> RomToTheCom.RateLimit.set(key, :timer.minutes(10), 0) end)
+    {:ok, first, _} = live(put_req_header(conn, "x-real-ip", "192.0.2.22"), "/")
+    {:ok, second, _} = live(put_req_header(conn, "x-real-ip", "192.0.2.23"), "/")
+    assert render_submit(first, "suggestion_save", %{}) =~ "Try again later!"
+    refute render_submit(second, "suggestion_save", %{}) =~ "Try again later!"
   end
 end
