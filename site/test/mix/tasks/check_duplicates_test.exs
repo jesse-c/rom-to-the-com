@@ -36,7 +36,28 @@ defmodule Mix.Tasks.CheckDuplicatesTest do
     assert msg =~ "2 films"
   end
 
-  test "raises when duplicates are found" do
+  test "reports matching normalised titles in the same year even with distinct UUIDs" do
+    path =
+      tmp_csv([
+        {"uuid-1", "The Café-Bar", "2020"},
+        {"uuid-2", "CAFE BAR", "2020"}
+      ])
+
+    assert_raise Mix.Error, ~r/duplicate/i, fn ->
+      Mix.Tasks.CheckDuplicates.run([path])
+    end
+
+    assert_received {:mix_shell, :error, ["  - The Café-Bar [uuid-1]"]}
+    assert_received {:mix_shell, :error, ["  - CAFE BAR [uuid-2]"]}
+  end
+
+  test "allows the same title in different years" do
+    path = tmp_csv([{"uuid-1", "Film A", "2020"}, {"uuid-2", "Film A", "2021"}])
+    Mix.Tasks.CheckDuplicates.run([path])
+    refute_received {:mix_shell, :error, _}
+  end
+
+  test "raises when UUIDs are duplicated" do
     path =
       tmp_csv([
         {"uuid-1", "Film A", "2020"},
