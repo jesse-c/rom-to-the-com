@@ -56,7 +56,7 @@ defmodule RomToTheCom.MixProject do
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 0.26.2"},
       {:jason, "~> 1.2"},
-      {:hackney, "~> 1.8"},
+      {:finch, "~> 0.22"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
       {:nimble_csv, "~> 1.1"},

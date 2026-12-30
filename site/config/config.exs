@@ -7,6 +7,8 @@
 # General application configuration
 import Config
 
+config :sentry, client: RomToTheCom.SentryClient
+
 config :rom_to_the_com,
   ecto_repos: [RomToTheCom.Repo],
   generators: [timestamp_type: :utc_datetime]
