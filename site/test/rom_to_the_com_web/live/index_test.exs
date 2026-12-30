@@ -55,4 +55,29 @@ defmodule RomToTheComWeb.Live.IndexTest do
 
     assert [%{properties: %{"rom" => 60, "com" => 40}}] = RomToTheCom.Repo.all(RomToTheCom.Event)
   end
+
+  test "saved suggestions survive a notification timeout", %{conn: conn} do
+    previous = Req.default_options()
+    on_exit(fn -> Req.default_options(previous) end)
+    parent = self()
+
+    Req.default_options(
+      plug: fn conn ->
+        send(parent, :attempted)
+        Req.Test.transport_error(conn, :timeout)
+      end,
+      retry: false
+    )
+
+    {:ok, view, _} = live(conn, "/")
+
+    assert render_submit(view, "suggestion_save", %{
+             "imdb-link" => "https://www.imdb.com/title/tt1234567/",
+             "romance-percentage" => "45",
+             "comedy-percentage" => "55"
+           }) =~ "Suggestion submitted!"
+
+    assert_receive :attempted, 1000
+    assert RomToTheCom.Repo.aggregate(RomToTheCom.Suggestion, :count) == 1
+  end
 end

@@ -160,17 +160,8 @@ defmodule RomToTheComWeb.Live.Index do
       changeset.valid? ->
         case Repo.insert(changeset) do
           {:ok, _suggestion} ->
-            Req.post!("https://api.pushover.net/1/messages.json",
-              json: %{
-                token:
-                  Application.get_env(:rom_to_the_com, RomToTheComWeb.Pushover)[:pushover_api_key],
-                user:
-                  Application.get_env(:rom_to_the_com, RomToTheComWeb.Pushover)[
-                    :pushover_user_key
-                  ],
-                message:
-                  "Suggestion submitted! IMDB link: #{Ecto.Changeset.get_field(changeset, :imdb_link)}, romance percentage: #{Ecto.Changeset.get_field(changeset, :romance_percentage)}%, comedy percentage: #{Ecto.Changeset.get_field(changeset, :comedy_percentage)}%"
-              }
+            RomToTheCom.Notifications.send_message(
+              "Suggestion submitted! IMDB link: #{Ecto.Changeset.get_field(changeset, :imdb_link)}, romance percentage: #{Ecto.Changeset.get_field(changeset, :romance_percentage)}%, comedy percentage: #{Ecto.Changeset.get_field(changeset, :comedy_percentage)}%"
             )
 
             socket =
@@ -246,17 +237,8 @@ defmodule RomToTheComWeb.Live.Index do
       changeset.valid? ->
         case Repo.insert(changeset) do
           {:ok, _edit} ->
-            Req.post!("https://api.pushover.net/1/messages.json",
-              json: %{
-                token:
-                  Application.get_env(:rom_to_the_com, RomToTheComWeb.Pushover)[:pushover_api_key],
-                user:
-                  Application.get_env(:rom_to_the_com, RomToTheComWeb.Pushover)[
-                    :pushover_user_key
-                  ],
-                message:
-                  "Edit submitted! Title: #{socket.assigns.edit.film.title}, romance percentage: #{socket.assigns.edit.film.rank.rom} → #{Ecto.Changeset.get_field(changeset, :romance_percentage)}%, comedy percentage: #{socket.assigns.edit.film.rank.com} → #{Ecto.Changeset.get_field(changeset, :comedy_percentage)}%"
-              }
+            RomToTheCom.Notifications.send_message(
+              "Edit submitted! Title: #{socket.assigns.edit.film.title}, romance percentage: #{socket.assigns.edit.film.rank.rom} → #{Ecto.Changeset.get_field(changeset, :romance_percentage)}%, comedy percentage: #{socket.assigns.edit.film.rank.com} → #{Ecto.Changeset.get_field(changeset, :comedy_percentage)}%"
             )
 
             socket =

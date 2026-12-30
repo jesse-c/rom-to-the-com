@@ -23,6 +23,7 @@ defmodule RomToTheCom.Application do
       # {RomToTheCom.Worker, arg},
       # Start to serve requests, typically the last entry
       {Task.Supervisor, name: RomToTheCom.AnalyticsTasks, max_children: 2},
+      {Task.Supervisor, name: RomToTheCom.NotificationTasks, max_children: 4},
       RomToTheComWeb.Endpoint,
       {RomToTheCom.RateLimit, [clean_period: :timer.minutes(10)]}
     ]
