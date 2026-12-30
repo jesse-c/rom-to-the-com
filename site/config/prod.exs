@@ -6,6 +6,8 @@ import Config
 # which you should run after static files are built and
 # before starting your production server.
 config :rom_to_the_com, RomToTheComWeb.Endpoint,
+  # Railway terminates TLS before forwarding requests to Bandit.
+  force_ssl: [rewrite_on: [:x_forwarded_proto], exclude: [paths: ["/healthz"]]],
   cache_static_manifest: "priv/static/cache_manifest.json"
 
 # Do not print debug messages in production
