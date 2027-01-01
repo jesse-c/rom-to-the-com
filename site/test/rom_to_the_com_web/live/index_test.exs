@@ -95,9 +95,13 @@ defmodule RomToTheComWeb.Live.IndexTest do
     id = "da565472-d057-4c01-9c0f-39095dd5c7bd"
     assert has_element?(view, "#film-results button[data-film-id='#{id}']", "Mannequin")
     render_hook(view, "poster-preview", %{id: id, interaction: "tap", title: "ignored"})
+    assert_push_event view, "track-event", %{name: "Poster preview", props: props}
+    assert props == %{film_id: id, title: "Mannequin", interaction: "tap"}
+
     render_hook(view, "poster-preview", %{id: id, interaction: "invalid"})
     render_change(view, "search", %{"search" => "Splash"})
     render_hook(view, "poster-preview", %{id: id, interaction: "hover"})
+    refute_push_event view, "track-event", %{name: "Poster preview"}
     await_events()
 
     assert [
@@ -106,6 +110,20 @@ defmodule RomToTheComWeb.Live.IndexTest do
                properties: %{"film_id" => ^id, "title" => "Mannequin", "interaction" => "tap"}
              }
            ] = RomToTheCom.Repo.all(RomToTheCom.Event)
+  end
+
+  test "a settled hover produces one Plausible event", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+    id = "da565472-d057-4c01-9c0f-39095dd5c7bd"
+    render_hook(view, "poster-preview", %{id: id, interaction: "hover"})
+
+    assert_push_event view, "track-event", %{
+      name: "Poster preview",
+      props: %{film_id: ^id, title: "Mannequin", interaction: "hover"}
+    }
+
+    refute_push_event view, "track-event", %{name: "Poster preview"}
+    await_events()
   end
 
   test "only settled searches are recorded, including those without results", %{conn: conn} do

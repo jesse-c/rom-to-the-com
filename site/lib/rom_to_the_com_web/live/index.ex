@@ -78,17 +78,13 @@ defmodule RomToTheComWeb.Live.Index do
       when is_binary(id) and interaction in ["hover", "tap", "keyboard"] do
     case Enum.find(socket.assigns.filtered_films, &(&1.id == id)) do
       %{poster: poster} = film when is_binary(poster) ->
-        record_interest(socket, :poster_preview, %{
-          film_id: film.id,
-          title: film.title,
-          interaction: interaction
-        })
+        props = %{film_id: film.id, title: film.title, interaction: interaction}
+        record_interest(socket, :poster_preview, props)
+        {:noreply, push_event(socket, "track-event", %{name: "Poster preview", props: props})}
 
       _ ->
-        :ok
+        {:noreply, socket}
     end
-
-    {:noreply, socket}
   end
 
   def handle_event("poster-preview", _, socket), do: {:noreply, socket}
