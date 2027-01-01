@@ -354,7 +354,9 @@ defmodule RomToTheComWeb.Live.Index do
   defp schedule_search(socket, term) do
     if recordable_search?(term) do
       # The form already debounces input for 200 ms.
-      assign(socket, :search_timer, :erlang.start_timer(600, self(), :search_settled))
+      properties = %{term: term, result_count: length(socket.assigns.filtered_films)}
+      timer = :erlang.start_timer(600, self(), {:search_settled, properties})
+      assign(socket, :search_timer, timer)
     else
       socket
     end
@@ -395,32 +397,32 @@ defmodule RomToTheComWeb.Live.Index do
     assign(socket, :pending_events, Map.put(pending, type, properties))
   end
 
-  def handle_info({:timeout, ref, :search_settled}, socket) do
-    # Cancellation can race with a timeout already in the mailbox.
-    if ref == socket.assigns.search_timer do
-      properties = %{
-        term: String.trim(socket.assigns.search),
-        result_count: length(socket.assigns.filtered_films)
-      }
+  def handle_info(
+        {:timeout, ref, {:search_settled, properties}},
+        %{assigns: %{search_timer: ref}} = socket
+      ) do
+    record_interest(socket, :search, properties)
+    event = %{name: "Film search", props: plausible_search_props(properties)}
 
-      record_interest(socket, :search, properties)
-
-      socket =
-        socket
-        |> assign(:search_timer, nil)
-        |> push_event("track-event", %{name: "Film search"})
-
-      {:noreply, socket}
-    else
-      {:noreply, socket}
-    end
+    {:noreply, socket |> assign(:search_timer, nil) |> push_event("track-event", event)}
   end
+
+  # Cancellation can race with a timeout already in the mailbox.
+  def handle_info({:timeout, _, {:search_settled, _}}, socket), do: {:noreply, socket}
 
   def handle_info({:record_event, type}, socket) do
     {properties, pending} = Map.pop(socket.assigns.pending_events, type)
 
     if properties, do: record_event(type, properties)
     {:noreply, assign(socket, :pending_events, pending)}
+  end
+
+  # Only share terms that occur in a public catalogue title. Unmatched text
+  # may contain personal information even after the contact details check.
+  defp plausible_search_props(%{result_count: 0}), do: %{result_count: 0}
+
+  defp plausible_search_props(%{term: term, result_count: count}) do
+    %{term: term, result_count: count}
   end
 
   defp record_interest(socket, type, properties) do

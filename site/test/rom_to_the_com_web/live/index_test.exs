@@ -115,15 +115,17 @@ defmodule RomToTheComWeb.Live.IndexTest do
       render_change(view, "search", %{"search" => query})
     end
 
-    send(view.pid, {:timeout, make_ref(), :search_settled})
+    send(view.pid, {:timeout, make_ref(), {:search_settled, %{term: "Man", result_count: 3}}})
     refute_push_event view, "track-event", _, 100
     assert RomToTheCom.Repo.all(RomToTheCom.Event) == []
-    assert_push_event view, "track-event", %{name: "Film search"}, 1500
+    assert_push_event view, "track-event", %{name: "Film search", props: props}, 1500
+    assert props == %{term: "Mannequin", result_count: 1}
     await_events()
     assert [%{type: :search, properties: properties}] = RomToTheCom.Repo.all(RomToTheCom.Event)
     assert properties == %{"term" => "Mannequin", "result_count" => 1}
     render_change(view, "search", %{"search" => "Missing film xyz"})
-    assert_push_event view, "track-event", %{name: "Film search"}, 1500
+    assert_push_event view, "track-event", %{name: "Film search", props: unmatched}, 1500
+    assert unmatched == %{result_count: 0}
     await_events()
 
     assert Enum.any?(RomToTheCom.Repo.all(RomToTheCom.Event), fn event ->
