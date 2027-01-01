@@ -130,7 +130,7 @@ defmodule RomToTheComWeb.Live.IndexTest do
     {:ok, view, _} = live(conn, "/")
 
     for query <- ["Man", "Mannequin"] do
-      render_change(view, "search", %{"search" => query})
+      view |> form("#film-search", search: query) |> render_change()
     end
 
     send(view.pid, {:timeout, make_ref(), {:search_settled, %{term: "Man", result_count: 3}}})
