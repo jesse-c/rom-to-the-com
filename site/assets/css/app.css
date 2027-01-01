@@ -94,7 +94,7 @@ input[type="range"]::-moz-range-thumb {
     z-index: 1000;
 }
 
-.movie-title:hover::after {
+.movie-title[data-preview-open]::after {
     opacity: 1;
     cursor: pointer;
 }

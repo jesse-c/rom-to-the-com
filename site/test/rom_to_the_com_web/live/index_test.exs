@@ -9,7 +9,7 @@ defmodule RomToTheComWeb.Live.IndexTest do
     on_exit(fn -> RomToTheCom.RateLimit.set(key, :timer.minutes(10), 0) end)
     RomToTheCom.RateLimit.hit(key, :timer.minutes(10), 10, 10)
     {:ok, view, _html} = live(Plug.Test.put_peer_data(conn, %{address: ip}), "/")
-    view |> element("tbody tr:first-child button") |> render_click()
+    view |> element("tbody tr:first-child [phx-click=edit_open]") |> render_click()
     assert render_submit(view, "edit_save", %{}) =~ "Try again later!"
     assert has_element?(view, "#edit-form")
   end
@@ -48,11 +48,7 @@ defmodule RomToTheComWeb.Live.IndexTest do
     send(view.pid, {:record_event, :drag})
     render(view)
 
-    for pid <- Task.Supervisor.children(RomToTheCom.AnalyticsTasks) do
-      ref = Process.monitor(pid)
-      assert_receive {:DOWN, ^ref, :process, ^pid, _}, 1000
-    end
-
+    await_events()
     assert [%{properties: %{"rom" => 60, "com" => 40}}] = RomToTheCom.Repo.all(RomToTheCom.Event)
   end
 
@@ -91,5 +87,31 @@ defmodule RomToTheComWeb.Live.IndexTest do
     {:ok, second, _} = live(put_req_header(conn, "x-real-ip", "192.0.2.23"), "/")
     assert render_submit(first, "suggestion_save", %{}) =~ "Try again later!"
     refute render_submit(second, "suggestion_save", %{}) =~ "Try again later!"
+  end
+
+  test "previews record only visible posters and use catalogue metadata", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+    render_change(view, "search", %{"search" => "Mannequin"})
+    id = "da565472-d057-4c01-9c0f-39095dd5c7bd"
+    assert has_element?(view, "#film-results button[data-film-id='#{id}']", "Mannequin")
+    render_hook(view, "poster-preview", %{id: id, interaction: "tap", title: "ignored"})
+    render_hook(view, "poster-preview", %{id: id, interaction: "invalid"})
+    render_change(view, "search", %{"search" => "Splash"})
+    render_hook(view, "poster-preview", %{id: id, interaction: "hover"})
+    await_events()
+
+    assert [
+             %{
+               type: :poster_preview,
+               properties: %{"film_id" => ^id, "title" => "Mannequin", "interaction" => "tap"}
+             }
+           ] = RomToTheCom.Repo.all(RomToTheCom.Event)
+  end
+
+  defp await_events do
+    for pid <- Task.Supervisor.children(RomToTheCom.AnalyticsTasks) do
+      ref = Process.monitor(pid)
+      assert_receive {:DOWN, ^ref, :process, ^pid, _}, 1000
+    end
   end
 end

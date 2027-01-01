@@ -73,6 +73,25 @@ defmodule RomToTheComWeb.Live.Index do
 
   def handle_event("slider-update", _, socket), do: {:noreply, socket}
 
+  def handle_event("poster-preview", %{"id" => id, "interaction" => interaction}, socket)
+      when is_binary(id) and interaction in ["hover", "tap", "keyboard"] do
+    case Enum.find(socket.assigns.filtered_films, &(&1.id == id)) do
+      %{poster: poster} = film when is_binary(poster) ->
+        record_interest(socket, :poster_preview, %{
+          film_id: film.id,
+          title: film.title,
+          interaction: interaction
+        })
+
+      _ ->
+        :ok
+    end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("poster-preview", _, socket), do: {:noreply, socket}
+
   def handle_event("toggle_details", _params, socket) do
     socket =
       socket
@@ -349,16 +368,25 @@ defmodule RomToTheComWeb.Live.Index do
   def handle_info({:record_event, type}, socket) do
     {properties, pending} = Map.pop(socket.assigns.pending_events, type)
 
-    if properties do
-      # Analytics are best effort. Drop a sample if both workers are busy.
-      Task.Supervisor.start_child(RomToTheCom.AnalyticsTasks, fn ->
-        %Event{}
-        |> Event.create_changeset(%{type: type, version: 1, properties: properties})
-        |> Repo.insert()
-      end)
-    end
-
+    if properties, do: record_event(type, properties)
     {:noreply, assign(socket, :pending_events, pending)}
+  end
+
+  defp record_interest(socket, type, properties) do
+    key = "analytics:#{type}:#{socket.assigns.client_ip}"
+
+    if match?({:allow, _}, RomToTheCom.RateLimit.hit(key, :timer.minutes(1), 60)) do
+      record_event(type, properties)
+    end
+  end
+
+  defp record_event(type, properties) do
+    # Analytics are best effort. Drop a sample if both workers are busy.
+    Task.Supervisor.start_child(RomToTheCom.AnalyticsTasks, fn ->
+      %Event{}
+      |> Event.create_changeset(%{type: type, version: 1, properties: properties})
+      |> Repo.insert()
+    end)
   end
 
   defp open_edit(socket, film) do

@@ -21,13 +21,14 @@ import "phoenix_html";
 import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
 import topbar from "../vendor/topbar";
+import PosterPreview from "./poster_preview";
 import { hooks as colocatedHooks } from "phoenix-colocated/rom_to_the_com";
 
 const trackEvent = (name, props = {}) => {
   window.plausible?.(name, { props });
 };
 
-let Hooks = {};
+let Hooks = { PosterPreview };
 
 Hooks.Analytics = {
   mounted() {
