@@ -40,9 +40,7 @@ defmodule RomToTheComWeb do
 
   def controller do
     quote do
-      use Phoenix.Controller,
-        formats: [:html, :json],
-        layouts: [html: RomToTheComWeb.Layouts]
+      use Phoenix.Controller, formats: [:html, :json]
 
       import Plug.Conn
       use Gettext, backend: RomToTheComWeb.Gettext
@@ -53,8 +51,7 @@ defmodule RomToTheComWeb do
 
   def live_view do
     quote do
-      use Phoenix.LiveView,
-        layout: {RomToTheComWeb.Layouts, :app}
+      use Phoenix.LiveView
 
       if unquote(@enable_sentry) do
         on_mount Sentry.LiveViewHook
@@ -95,6 +92,7 @@ defmodule RomToTheComWeb do
 
       # Shortcut for generating JS commands
       alias Phoenix.LiveView.JS
+      alias RomToTheComWeb.Layouts
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

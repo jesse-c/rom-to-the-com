@@ -1,16 +1,24 @@
 defmodule RomToTheComWeb.Layouts do
   @moduledoc """
-  This module holds different layouts used by your application.
-
-  See the `layouts` directory for all templates available.
-  The "root" layout is a skeleton rendered as part of the
-  application router. The "app" layout is set as the default
-  layout on both `use RomToTheComWeb, :controller` and
-  `use RomToTheComWeb, :live_view`.
+  Provides the root HTML document and the shared application layout.
   """
   use RomToTheComWeb, :html
 
   embed_templates "layouts/*"
+
+  attr :flash, :map, required: true
+  slot :inner_block, required: true
+
+  def app(assigns) do
+    ~H"""
+    <main>
+      <div>
+        <.flash_group flash={@flash} />
+        {render_slot(@inner_block)}
+      </div>
+    </main>
+    """
+  end
 
   @description "Find the perfect rom-com by adjusting the romance vs comedy slider. Browse and discover romantic comedy films ranked by their rom-to-com ratio."
 
