@@ -15,6 +15,10 @@ defmodule RomToTheCom.MixProject do
     ]
   end
 
+  def cli do
+    [preferred_envs: [precommit: :test]]
+  end
+
   # Configuration for the OTP application.
   #
   # Type `mix help compile.app` for more information.
@@ -82,6 +86,14 @@ defmodule RomToTheCom.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --check-unused",
+        "format --check-formatted",
+        "credo --all",
+        "check_duplicates",
+        "test"
+      ],
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
