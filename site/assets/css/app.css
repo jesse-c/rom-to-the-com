@@ -1,10 +1,32 @@
-@import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities";
-
-/* This file is for your main application CSS */
 @import url("https://fonts.googleapis.com/css2?family=Gupter:wght@400;500;700&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+
+@import "tailwindcss" source(none);
+@source "../css";
+@source "../js";
+@source "../../lib/rom_to_the_com_web.ex";
+@source "../../lib/rom_to_the_com_web";
+
+@plugin "@tailwindcss/forms";
+@plugin "../vendor/heroicons";
+
+@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
+@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
+
+@theme {
+    --color-brand: #F5AEB6;
+    --color-brand-dark: #EDDCDE;
+    --font-gupter: "Gupter", serif;
+    --font-inter: "Inter", serif;
+}
+
+@layer base {
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+}
 
 :root {
     --slider-color: black;
