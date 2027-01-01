@@ -44,6 +44,7 @@ defmodule RomToTheComWeb.Live.Index do
         edit: nil,
         details_open: false,
         pending_events: %{},
+        search_timer: nil,
         client_ip: if(connected?(socket), do: client_ip(socket))
       )
 
@@ -334,10 +335,39 @@ defmodule RomToTheComWeb.Live.Index do
     {:ok, filtered_films} =
       filter_films(socket.assigns.all_films, socket.assigns.rom, socket.assigns.com, search)
 
-    {:noreply, assign(socket, filtered_films: filtered_films, search: search)}
+    socket =
+      socket
+      |> cancel_search_timer()
+      |> assign(filtered_films: filtered_films, search: search)
+      |> schedule_search(String.trim(search))
+
+    {:noreply, socket}
   end
 
-  def handle_event("search", _, socket), do: {:noreply, socket}
+  def handle_event("search", _, socket), do: {:noreply, cancel_search_timer(socket)}
+
+  defp cancel_search_timer(socket) do
+    if timer = socket.assigns.search_timer, do: Process.cancel_timer(timer)
+    assign(socket, :search_timer, nil)
+  end
+
+  defp schedule_search(socket, term) do
+    if recordable_search?(term) do
+      # The form already debounces input for 200 ms.
+      assign(socket, :search_timer, :erlang.start_timer(600, self(), :search_settled))
+    else
+      socket
+    end
+  end
+
+  # Avoid collecting obvious contact details, web addresses and long identifiers.
+  defp recordable_search?(term) do
+    byte_size(term) in 1..100 and
+      not Regex.match?(
+        ~r/@|https?:|www\.|\w\.[a-z]{2,}\b|(?:\d[\s()+.-]*){7}|[a-z0-9_-]{32}/iu,
+        term
+      )
+  end
 
   defp client_ip(socket) do
     peer = get_connect_info(socket, :peer_data).address
@@ -363,6 +393,27 @@ defmodule RomToTheComWeb.Live.Index do
 
     properties = %{element: element, rom: rom, com: com}
     assign(socket, :pending_events, Map.put(pending, type, properties))
+  end
+
+  def handle_info({:timeout, ref, :search_settled}, socket) do
+    # Cancellation can race with a timeout already in the mailbox.
+    if ref == socket.assigns.search_timer do
+      properties = %{
+        term: String.trim(socket.assigns.search),
+        result_count: length(socket.assigns.filtered_films)
+      }
+
+      record_interest(socket, :search, properties)
+
+      socket =
+        socket
+        |> assign(:search_timer, nil)
+        |> push_event("track-event", %{name: "Film search"})
+
+      {:noreply, socket}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_info({:record_event, type}, socket) do

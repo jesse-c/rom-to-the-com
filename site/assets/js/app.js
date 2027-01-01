@@ -38,20 +38,6 @@ Hooks.Analytics = {
   },
 };
 
-Hooks.SearchInput = {
-  mounted() {
-    let debounceTimer;
-    this.el.addEventListener("input", () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        if (this.el.value.length > 0) {
-          trackEvent("Film search");
-        }
-      }, 800);
-    });
-  },
-};
-
 Hooks.Slider = {
   mounted() {
     let debounceTimer;

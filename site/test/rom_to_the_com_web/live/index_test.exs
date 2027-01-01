@@ -108,6 +108,56 @@ defmodule RomToTheComWeb.Live.IndexTest do
            ] = RomToTheCom.Repo.all(RomToTheCom.Event)
   end
 
+  test "only settled searches are recorded, including those without results", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+
+    for query <- ["Man", "Mannequin"] do
+      render_change(view, "search", %{"search" => query})
+    end
+
+    send(view.pid, {:timeout, make_ref(), :search_settled})
+    refute_push_event view, "track-event", _, 100
+    assert RomToTheCom.Repo.all(RomToTheCom.Event) == []
+    assert_push_event view, "track-event", %{name: "Film search"}, 1500
+    await_events()
+    assert [%{type: :search, properties: properties}] = RomToTheCom.Repo.all(RomToTheCom.Event)
+    assert properties == %{"term" => "Mannequin", "result_count" => 1}
+    render_change(view, "search", %{"search" => "Missing film xyz"})
+    assert_push_event view, "track-event", %{name: "Film search"}, 1500
+    await_events()
+
+    assert Enum.any?(RomToTheCom.Repo.all(RomToTheCom.Event), fn event ->
+             event.properties == %{"term" => "Missing film xyz", "result_count" => 0}
+           end)
+  end
+
+  test "blank, oversized and contact-like search terms stay out of analytics", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+
+    for term <- [
+          "   ",
+          String.duplicate("a", 101),
+          "me@example.org",
+          "+44 7700 900123",
+          "https://example.org"
+        ] do
+      render_change(view, "search", %{"search" => term})
+    end
+
+    refute_push_event view, "track-event", _, 800
+    await_events()
+    assert RomToTheCom.Repo.all(RomToTheCom.Event) == []
+  end
+
+  test "an oversized search cancels analytics for the previous value", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+    render_change(view, "search", %{"search" => "Mannequin"})
+    render_change(view, "search", %{"search" => String.duplicate("x", 257)})
+    refute_push_event view, "track-event", _, 800
+    await_events()
+    assert RomToTheCom.Repo.all(RomToTheCom.Event) == []
+  end
+
   defp await_events do
     for pid <- Task.Supervisor.children(RomToTheCom.AnalyticsTasks) do
       ref = Process.monitor(pid)
