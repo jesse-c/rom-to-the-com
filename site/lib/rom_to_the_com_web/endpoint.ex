@@ -20,13 +20,10 @@ defmodule RomToTheComWeb.Endpoint do
     longpoll: [connect_info: [:peer_data, :x_headers, session: @session_options]]
 
   # Serve at "/" the static files from "priv/static" directory.
-  #
-  # You should set gzip to true if you are running phx.digest
-  # when deploying your static files in production.
   plug Plug.Static,
     at: "/",
     from: :rom_to_the_com,
-    gzip: false,
+    gzip: not code_reloading?,
     only: RomToTheComWeb.static_paths()
 
   if Application.compile_env(:rom_to_the_com, :enable_sentry, false) do

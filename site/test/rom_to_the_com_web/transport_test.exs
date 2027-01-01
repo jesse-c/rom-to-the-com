@@ -20,4 +20,13 @@ defmodule RomToTheComWeb.TransportTest do
     refute check.halted
     assert check.scheme == :http
   end
+
+  test "static files use gzip only when the client accepts it", %{conn: conn} do
+    plain = get(conn, "/robots.txt")
+    compressed = conn |> put_req_header("accept-encoding", "gzip") |> get("/robots.txt")
+
+    assert get_resp_header(plain, "content-encoding") == []
+    assert get_resp_header(compressed, "content-encoding") == ["gzip"]
+    assert :zlib.gunzip(response(compressed, 200)) == response(plain, 200)
+  end
 end
